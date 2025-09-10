@@ -5,131 +5,147 @@ import 'dart:convert';
 class TrackerPage extends StatefulWidget {
   final String selectedSplit;
 
-  const TrackerPage({super.key, required this.selectedSplit});
+  TrackerPage({required this.selectedSplit});
 
   @override
-  State<TrackerPage> createState() => _TrackerPageState();
+  _TrackerPageState createState() => _TrackerPageState();
 }
 
 class _TrackerPageState extends State<TrackerPage> {
-  final List<String> exercises = [
+  String? selectedExercise;
+  String customExercise = '';
+  String muscleGroup = '';
+  final repsController = TextEditingController();
+  final setsController = TextEditingController();
+  final weightController = TextEditingController();
+
+  List<Map<String, dynamic>> workoutLog = [];
+
+  final Map<String, String> exerciseMuscleMap = {
+    'Bench Press': 'Chest',
+    'Cable Lateral Raises': 'Shoulders',
+    'Romanian Deadlifts': 'Hamstrings',
+    'Unilateral Leg Press': 'Quads',
+    'Assisted Pull Ups': 'Back',
+    'Pull Ups': 'Back',
+    'Pec Dec': 'Chest',
+    'Bent Over Row': 'Back',
+    'Cable Tricep Extension': 'Triceps',
+    'Machine Tricep Extension': 'Triceps',
+  };
+
+  final List<String> exerciseList = [
     'Bench Press',
+    'Cable Lateral Raises',
+    'Romanian Deadlifts',
+    'Unilateral Leg Press',
+    'Assisted Pull Ups',
     'Pull Ups',
-    'Squats',
-    'Deadlifts',
-    'Shoulder Press',
+    'Pec Dec',
+    'Bent Over Row',
+    'Cable Tricep Extension',
+    'Machine Tricep Extension',
   ];
 
-  String? selectedExercise;
-  int sets = 0;
-  int reps = 0;
-  double weight = 0.0;
-  bool useKg = false;
+  void saveWorkout() async {
+    String exerciseName = selectedExercise == 'Other'
+        ? customExercise
+        : selectedExercise ?? 'Unknown';
 
-  Future<void> saveWorkout() async {
-    if (selectedExercise == null) return;
+    muscleGroup = exerciseMuscleMap[exerciseName] ?? 'Other';
 
-    final prefs = await SharedPreferences.getInstance();
-    final workoutData = {
-      'split': widget.selectedSplit,
-      'exercise': selectedExercise,
-      'sets': sets,
-      'reps': reps,
-      'weight': weight,
-      'unit': useKg ? 'kg' : 'lbs',
-      'timestamp': DateTime.now().toIso8601String(),
+    Map<String, dynamic> workoutEntry = {
+      'exercise': exerciseName,
+      'muscle': muscleGroup,
+      'sets': int.tryParse(setsController.text) ?? 0,
+      'reps': int.tryParse(repsController.text) ?? 0,
+      'weight': double.tryParse(weightController.text) ?? 0,
+      'date': DateTime.now().toIso8601String(),
     };
 
-    final storedList = prefs.getStringList('workouts') ?? [];
-    storedList.add(jsonEncode(workoutData));
-    await prefs.setStringList('workouts', storedList);
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Workout saved locally!')),
-    );
-
-    // Reset input
     setState(() {
-      selectedExercise = null;
-      sets = 0;
-      reps = 0;
-      weight = 0.0;
+      workoutLog.add(workoutEntry);
     });
+
+    final prefs = await SharedPreferences.getInstance();
+    String? existingData = prefs.getString('workoutLog');
+    List<Map<String, dynamic>> logs =
+    existingData != null ? List<Map<String, dynamic>>.from(json.decode(existingData)) : [];
+
+    logs.add(workoutEntry);
+    prefs.setString('workoutLog', json.encode(logs));
+
+    // Clear inputs
+    selectedExercise = null;
+    customExercise = '';
+    muscleGroup = '';
+    repsController.clear();
+    setsController.clear();
+    weightController.clear();
+  }
+
+  @override
+  void dispose() {
+    repsController.dispose();
+    setsController.dispose();
+    weightController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Workout Tracker')),
+      appBar: AppBar(
+        title: Text('Workout Tracker'),
+      ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
-        child: Column(
+        child: ListView(
           children: [
-            DropdownButton<String>(
-              hint: const Text('Select Exercise'),
+            Text("Workout Split: ${widget.selectedSplit}", style: TextStyle(fontSize: 16)),
+            SizedBox(height: 20),
+            DropdownButtonFormField<String>(
               value: selectedExercise,
-              onChanged: (val) => setState(() => selectedExercise = val),
-              items: exercises.map((exercise) {
-                return DropdownMenuItem<String>(
+              items: [...exerciseList, 'Other'].map((exercise) {
+                return DropdownMenuItem(
                   value: exercise,
                   child: Text(exercise),
                 );
               }).toList(),
+              onChanged: (value) {
+                setState(() {
+                  selectedExercise = value;
+                });
+              },
+              decoration: InputDecoration(labelText: 'Select Exercise'),
             ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                const Text('Sets:'),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    keyboardType: TextInputType.number,
-                    onChanged: (val) => sets = int.tryParse(val) ?? 0,
-                    decoration: const InputDecoration(hintText: '0'),
-                  ),
-                ),
-              ],
+            if (selectedExercise == 'Other') ...[
+              TextField(
+                decoration: InputDecoration(labelText: 'Enter Custom Exercise'),
+                onChanged: (value) {
+                  customExercise = value;
+                },
+              ),
+            ],
+            TextField(
+              controller: setsController,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: 'Sets'),
             ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                const Text('Reps:'),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    keyboardType: TextInputType.number,
-                    onChanged: (val) => reps = int.tryParse(val) ?? 0,
-                    decoration: const InputDecoration(hintText: '0'),
-                  ),
-                ),
-              ],
+            TextField(
+              controller: repsController,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: 'Reps'),
             ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                const Text('Weight:'),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    keyboardType: TextInputType.number,
-                    onChanged: (val) => weight = double.tryParse(val) ?? 0.0,
-                    decoration: const InputDecoration(hintText: '0.0'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                ToggleButtons(
-                  isSelected: [!useKg, useKg],
-                  onPressed: (index) {
-                    setState(() => useKg = index == 1);
-                  },
-                  children: const [Text("lbs"), Text("kg")],
-                ),
-              ],
+            TextField(
+              controller: weightController,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: 'Weight (lbs or kg)'),
             ),
-            const SizedBox(height: 20),
+            SizedBox(height: 20),
             ElevatedButton(
               onPressed: saveWorkout,
-              child: const Text('Save Workout'),
+              child: Text('Save Workout'),
             ),
           ],
         ),

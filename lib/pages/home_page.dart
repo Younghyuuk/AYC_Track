@@ -66,7 +66,7 @@ class _HomePageState extends State<HomePage> {
               onPressed: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const SummaryPage()),
+                  MaterialPageRoute(builder: (context) => SummaryPage()),
                 );
               },
               child: const Text("View Summary"),

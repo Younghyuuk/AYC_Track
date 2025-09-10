@@ -1,29 +1,29 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'workout_model.dart';
 
 class DataStorage {
-  static Future<void> saveWorkout(Workout workout) async {
-    final prefs = await SharedPreferences.getInstance();
-    final List<String> workouts =
-        prefs.getStringList('workouts') ?? <String>[];
+  static const String _storageKey = 'workout_entries';
 
-    workouts.add(jsonEncode(workout.toJson()));
-    await prefs.setStringList('workouts', workouts);
+  // Save a single workout entry
+  static Future<void> saveWorkoutData(Map<String, dynamic> entry) async {
+    final prefs = await SharedPreferences.getInstance();
+    List<String> existingEntries = prefs.getStringList(_storageKey) ?? [];
+
+    existingEntries.add(jsonEncode(entry));
+    await prefs.setStringList(_storageKey, existingEntries);
   }
 
-  static Future<List<Workout>> loadWorkouts() async {
+  // Load all saved workout entries
+  static Future<List<Map<String, dynamic>>> loadWorkoutData() async {
     final prefs = await SharedPreferences.getInstance();
-    final List<String> workouts =
-        prefs.getStringList('workouts') ?? <String>[];
+    List<String> entries = prefs.getStringList(_storageKey) ?? [];
 
-    return workouts
-        .map((jsonStr) => Workout.fromJson(jsonDecode(jsonStr)))
-        .toList();
+    return entries.map((e) => jsonDecode(e) as Map<String, dynamic>).toList();
   }
 
-  static Future<void> clearWorkouts() async {
+  // Clear all entries (optional helper)
+  static Future<void> clearAllWorkoutData() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('workouts');
+    await prefs.remove(_storageKey);
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'tracker_page.dart';
 import 'summary_page.dart';
+import 'history_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({Key? key}) : super(key: key);
@@ -56,20 +57,29 @@ class _HomePageState extends State<HomePage> {
                   context,
                   MaterialPageRoute(
                     builder: (context) =>
-                        TrackerPage(selectedSplit: _selectedSplit),
+                        TrackerPage(selectedSplitType: _selectedSplit),
                   ),
                 );
               },
               child: const Text('Go to Workout Tracker'),
             ),
+            // ElevatedButton(
+            //   onPressed: () {
+            //     Navigator.push(
+            //       context,
+            //       MaterialPageRoute(builder: (context) => SummaryPage()),
+            //     );
+            //   },
+            //   child: const Text("View Summary"),
+            // ),
             ElevatedButton(
               onPressed: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const SummaryPage()),
+                  MaterialPageRoute(builder: (context) => HistoryPage()),
                 );
               },
-              child: const Text("View Summary"),
+              child: const Text("View History"),
             ),
 
           ],
